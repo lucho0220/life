@@ -868,6 +868,274 @@ render();
 }
 </style>
 
+<style>
+:root {
+  color-scheme: dark;
+  --life-bg: #050505;
+  --life-card: #141414;
+  --life-text: #f5f5f5;
+  --life-border: #333333;
+}
+
+html, body {
+  background: #050505 !important;
+  color: #f5f5f5 !important;
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif !important;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: radial-gradient(
+    ellipse at top, #202020, #050505 55%
+  ) !important;
+}
+
+header, nav, aside, section, .card, .panel,
+#lifeLibrary, #lifeAppleMusic {
+  background: linear-gradient(
+    145deg, #1c1c1c, #090909
+  ) !important;
+  color: #f5f5f5 !important;
+  border: 1px solid #333 !important;
+  border-radius: 22px;
+  box-shadow: 0 8px 30px #0006;
+}
+
+h1, h2, h3 {
+  color: #ffffff !important;
+  letter-spacing: 0.5px;
+}
+
+button, #lifeAppleMusic a {
+  background: linear-gradient(
+    145deg, #383838, #141414
+  ) !important;
+  color: #ffffff !important;
+  border: 1px solid #484848 !important;
+  border-radius: 14px !important;
+  transition: transform .2s ease,
+    box-shadow .2s ease,
+    background .2s ease;
+}
+
+button:hover, #lifeAppleMusic a:hover {
+  box-shadow: 0 0 20px #ffffff25;
+  background: #353535 !important;
+}
+
+button:active {
+  transform: scale(.95);
+}
+
+input, select, textarea {
+  background: #151515 !important;
+  color: #ffffff !important;
+  border: 1px solid #383838 !important;
+  border-radius: 12px !important;
+  accent-color: #bdbdbd;
+}
+
+#lpSongs div, #lpHistory div {
+  background: #1b1b1b !important;
+  border: 1px solid #303030;
+}
+
+#lifeBlackHero {
+  position: relative;
+  overflow: hidden;
+  min-height: 220px;
+  margin: 16px 12px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at center, #292929, #080808 75%
+  ) !important;
+}
+
+.lifeHeroText {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.lifeHeroText h1 {
+  font-size: clamp(40px, 8vw, 64px);
+  letter-spacing: 12px;
+  margin: 0;
+  background: linear-gradient(
+    180deg, #ffffff, #777777
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lifeHeroText p {
+  color: #bdbdbd;
+  letter-spacing: 3px;
+  font-size: 12px;
+}
+
+#lifeWaveCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lifeModernIcon {
+  width: 21px;
+  height: 21px;
+  vertical-align: middle;
+  margin-right: 7px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+
+<script>
+(() => {
+  if (document.getElementById("lifeBlackHero")) return;
+
+  const hero = document.createElement("section");
+  hero.id = "lifeBlackHero";
+
+  hero.innerHTML = `
+    <canvas id="lifeWaveCanvas"
+      aria-hidden="true"></canvas>
+    <div class="lifeHeroText">
+      <h1>LIFE</h1>
+      <p>TU ESPACIO DE MÚSICA</p>
+    </div>
+  `;
+
+  const library = document.getElementById("lifeLibrary");
+
+  if (library) {
+    library.before(hero);
+  } else {
+    document.body.prepend(hero);
+  }
+
+  const canvas = document.getElementById("lifeWaveCanvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let frame = 0;
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  );
+
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function draw(time) {
+    ctx.clearRect(0, 0, width, height);
+
+    const t = reducedMotion.matches ? 0 : time * .002;
+
+    for (let i = 0; i < 13; i++) {
+      ctx.beginPath();
+
+      for (let x = 0; x <= width; x += 4) {
+        const y = height * .60
+          + Math.sin(x * .014 + t + i * .18)
+          * (25 + i * 3)
+          + Math.cos(x * .007 - t * .7)
+          * 20;
+
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      ctx.strokeStyle =
+        `rgba(210,210,210,${.07 + i * .018})`;
+
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    for (let i = 0; i < 35; i++) {
+      const x = (i * 79 + t * (8 + i % 4))
+        % Math.max(width, 1);
+
+      const y = height * .5
+        + Math.sin(i * 2 + t) * height * .38;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 1 + i % 2 * .4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(230,230,230,.25)";
+      ctx.fill();
+    }
+  }
+
+  function animate(time) {
+    draw(time);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function start() {
+    cancelAnimationFrame(frame);
+    resize();
+
+    if (reducedMotion.matches) {
+      draw(0);
+    } else if (!document.hidden) {
+      frame = requestAnimationFrame(animate);
+    }
+  }
+
+  window.addEventListener("resize", start);
+  document.addEventListener("visibilitychange", start);
+  reducedMotion.addEventListener("change", start);
+
+  start();
+
+  const icons = {
+    lpCreate: '<path d="M12 5v14M5 12h14"/>',
+    lpDelete: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+    lpClear: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  };
+
+  Object.entries(icons).forEach(([id, path]) => {
+    const button = document.getElementById(id);
+
+    if (button && !button.querySelector("svg")) {
+      button.insertAdjacentHTML("afterbegin",
+        `<svg class="lifeModernIcon"
+          viewBox="0 0 24 24"
+          aria-hidden="true">${path}</svg>`
+      );
+    }
+  });
+})();
+</script>
+
 
 </body>
 </html>
