@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFE - Feel Something</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#0b0a0e;
+color:white;
+font-family:Arial,sans-serif;
+padding-bottom:90px;
+}
+header{
+padding:25px;
+font-size:35px;
+font-weight:bold;
+letter-spacing:8px;
+}
+main{padding:20px}
+.hero{
+height:250px;
+border-radius:20px;
+background:radial-gradient(#751c32,#0b0a0e);
+display:flex;
+align-items:center;
+justify-content:center;
+overflow:hidden;
+}
+.orb{
+width:150px;
+height:150px;
+border-radius:50%;
+background:radial-gradient(
+circle at 30% 25%,
+white,silver,#302438,#bfa2bd,#18101c
+);
+box-shadow:0 0 60px #ad3976;
+animation:float 5s infinite ease-in-out;
+}
+@keyframes float{
+50%{transform:translateY(-25px) rotate(30deg)}
+}
+.eclipse{
+background:#09070d;
+box-shadow:0 0 45px 18px #ff3040;
+}
+.psychedelic{
+background:repeating-radial-gradient(
+circle,#d37b40 0px,#533478 12px,#100c20 25px
+);
+}
+button,input,select{
+padding:12px;
+border-radius:12px;
+border:1px solid #65516b;
+background:#211925;
+color:white;
+font-size:15px;
+}
+button{cursor:pointer;margin:3px}
+input,select{
+width:100%;
+margin:6px 0;
+}
+.track{
+display:flex;
+align-items:center;
+gap:12px;
+padding:15px;
+background:#201923;
+border-radius:15px;
+margin:10px 0;
+}
+.info{flex:1}
+small{color:#bcb0c8}
+a{
+color:#ef8bab;
+text-decoration:none;
+}
+nav{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:#16121b;
+display:flex;
+justify-content:center;
+padding:10px 2px;
+}
+nav button{
+font-size:12px;
+padding:10px 6px;
+}
+body.light{
+background:#eee6e9;
+color:#201923;
+}
+body.light .track{
+background:#d9ccd9;
+}
+@media(prefers-reduced-motion:reduce){
+*{animation:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<header>LIFE.</header>
+
+<main id="app"></main>
+
+<nav>
+<button onclick="go('Home')">Home</button>
+<button onclick="go('Discover')">Discover</button>
+<button onclick="go('Visuals')">Visuals</button>
+<button onclick="go('Search')">Search</button>
+<button onclick="go('Library')">Library</button>
+</nav>
+
+<script>
+
+const initial=[
+['After Hours','The Weeknd','Midnight','R&B'],
+['Privilege','The Weeknd','Lost Soul','R&B'],
+['Out of Time','The Weeknd','Nostalgia','Pop'],
+['No Idea','Don Toliver','Midnight','Trap'],
+['After Party','Don Toliver','Euphoria','Trap'],
+['Cardigan','Don Toliver','Chill','Trap'],
+['Instant Crush','Daft Punk','Nostalgia','Electronic'],
+['Get Lucky','Daft Punk','Euphoria','Electronic'],
+['Something About Us','Daft Punk','Romantic','Electronic'],
+['Nightcall','Kavinsky','Midnight','Electronic'],
+['After Dark','Mr.Kitty','Midnight','Synthpop'],
+['L$D','A$AP Rocky','Chill','Trap']
+];
+
+let songs=JSON.parse(
+localStorage.getItem('lifeLibrary')||'null'
+)||initial.map((s,i)=>({
+id:i,
+name:s[0],
+artist:s[1],
+mood:s[2],
+genre:s[3],
+favorite:false
+}));
+
+let page='Home';
+let effect='';
+let filter='';
+
+const app=document.getElementById('app');
+
+function save(){
+localStorage.setItem(
+'lifeLibrary',JSON.stringify(songs)
+);
+}
+
+function element(tag,text,parent=app){
+const e=document.createElement(tag);
+e.textContent=text;
+parent.appendChild(e);
+return e;
+}
+
+function button(text,action,parent=app){
+const b=element('button',text,parent);
+b.onclick=action;
+return b;
+}
+
+function go(name){
+page=name;
+filter='';
+render();
+}
+
+function hero(){
+const h=element('div','');
+h.className='hero';
+const orb=element('div','',h);
+orb.className='orb '+effect;
+}
+
+function showSongs(list,parent=app){
+
+if(!list.length){
+element('p','No hay canciones.',parent);
+}
+
+list.forEach(s=>{
+
+const row=element('div','',parent);
+row.className='track';
+
+element('span','◉',row);
+
+const info=element('div','',row);
+info.className='info';
+
+element('strong',s.name,info);
+element('br','',info);
+element('small',s.artist+' · '+s.mood,info);
+
+button(s.favorite?'♥':'♡',()=>{
+s.favorite=!s.favorite;
+save();
+render();
+},row);
+
+const play=element('a','▶',row);
+
+play.href=s.url||
+'https://open.spotify.com/search/'+
+encodeURIComponent(s.name+' '+s.artist);
+
+play.target='_blank';
+play.rel='noopener noreferrer';
+
+if(page==='Library'){
+button('×',()=>{
+if(confirm('¿Eliminar canción?')){
+songs=songs.filter(x=>x.id!==s.id);
+save();
+render();
+}
+},row);
+}
+
+});
+}
+
+function addMusic(){
+
+element('h2','Add Music');
+
+const name=element('input','');
+name.placeholder='Nombre de la canción';
+
+const artist=element('input','');
+artist.placeholder='Artista';
+
+const genre=element('input','');
+genre.placeholder='Género musical';
+
+const link=element('input','');
+link.placeholder='Enlace musical (opcional)';
+
+const mood=element('select','');
+
+['Midnight','Euphoria','Lost Soul',
+'Nostalgia','Chill','Romantic',
+'After Party'].forEach(m=>{
+element('option',m,mood);
+});
+
+button('Guardar canción',()=>{
+
+if(!name.value.trim()||!artist.value.trim()){
+alert('Escribe la canción y el artista.');
+return;
+}
+
+if(link.value&&!link.value.startsWith('https://')){
+alert('Utiliza un enlace HTTPS.');
+return;
+}
+
+songs.push({
+id:Date.now(),
+name:name.value.trim(),
+artist:artist.value.trim(),
+genre:genre.value.trim(),
+mood:mood.value,
+url:link.value.trim(),
+favorite:false
+});
+
+save();
+go('Library');
+
+});
+
+}
+
+function render(){
+
+app.replaceChildren();
+
+if(page==='Home'){
+
+hero();
+
+element('h1','FEEL SOMETHING.');
+element('p','Music is a way of life.');
+
+button('Visual Experience',()=>go('Visuals'));
+
+element('h2','Find your frequency');
+
+['Midnight','Euphoria','Lost Soul',
+'Nostalgia','Chill','Romantic'].forEach(m=>{
+button(m,()=>{
+page='Library';
+filter=m;
+render();
+});
+});
+
+element('h2','On repeat');
+showSongs(songs.slice(0,6));
+
+}
+
+if(page==='Discover'){
+
+element('h1','Your Frequency');
+element('p','Music made for you.');
+
+const favorites=songs.filter(s=>s.favorite);
+
+function score(s){
+return favorites.reduce((total,f)=>
+total+
+3*(s.artist===f.artist)+
+2*(s.genre===f.genre)+
+(s.mood===f.mood),0);
+}
+
+if(!favorites.length){
+element('p','Marca tus canciones favoritas para mejorar las recomendaciones.');
+}
+
+const recommended=songs
+.filter(s=>!s.favorite)
+.sort((a,b)=>score(b)-score(a));
+
+element('h2','Recommended for you');
+showSongs(recommended.slice(0,10));
+
+}
+
+if(page==='Visuals'){
+
+element('h1','Visual Experience');
+
+hero();
+
+button('Liquid Chrome',()=>{
+effect='';
+render();
+});
+
+button('Red Eclipse',()=>{
+effect='eclipse';
+render();
+});
+
+button('Psychedelic',()=>{
+effect='psychedelic';
+render();
+});
+
+button('Dark / Light',()=>{
+document.body.classList.toggle('light');
+});
+
+}
+
+if(page==='Search'){
+
+element('h1','Search');
+
+const input=element('input','');
+input.placeholder='Canción, artista o género';
+
+const results=element('div','');
+
+function search(){
+results.replaceChildren();
+
+const q=input.value.toLowerCase();
+
+showSongs(songs.filter(s=>
+(s.name+' '+s.artist+' '+s.genre)
+.toLowerCase().includes(q)
+),results);
+}
+
+input.oninput=search;
+search();
+
+}
+
+if(page==='Library'){
+
+element('h1',filter||'My Library');
+
+button('+ Add Music',()=>{
+app.replaceChildren();
+addMusic();
+});
+
+button('Favorites',()=>{
+filter='Favorites';
+render();
+});
+
+button('All Music',()=>{
+filter='';
+render();
+});
+
+showSongs(songs.filter(s=>
+!filter||
+(filter==='Favorites'?s.favorite:s.mood===filter)
+));
+
+}
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
