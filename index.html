@@ -430,5 +430,127 @@ render();
 
 </script>
 
+<section id="lifePlayer">
+  <h2>🎧 Mi música</h2>
+  <p>Importa tus canciones favoritas</p>
+
+  <input id="lifeFiles" type="file"
+    accept="audio/*" multiple>
+
+  <h3 id="lifeSong">Selecciona una canción</h3>
+
+  <audio id="lifeAudio" controls></audio>
+
+  <div class="lifeControls">
+    <button id="lifePrev">⏮</button>
+    <button id="lifeNext">⏭</button>
+    <button id="lifeShuffle">🔀 Aleatorio</button>
+    <button id="lifeRepeat">🔁 Repetir</button>
+  </div>
+
+  <h3>Mi lista de reproducción</h3>
+  <div id="lifeQueue"></div>
+</section>
+
+<style>
+#lifePlayer {
+  background: #15151f;
+  color: white;
+  padding: 22px;
+  margin: 20px 12px 100px;
+  border-radius: 24px;
+  border: 1px solid #333;
+}
+#lifePlayer audio {
+  width: 100%;
+  margin: 15px 0;
+}
+#lifePlayer input {
+  max-width: 100%;
+}
+#lifePlayer button {
+  background: #783cff;
+  color: white;
+  border: none;
+  padding: 12px;
+  margin: 5px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#lifeQueue button {
+  display: block;
+  width: 95%;
+  text-align: left;
+  background: #292936;
+}
+#lifePlayer button.active {
+  background: #16854b;
+}
+</style>
+
+<script>
+(() => {
+  const audio = document.getElementById("lifeAudio");
+  const files = document.getElementById("lifeFiles");
+  const queue = document.getElementById("lifeQueue");
+  const title = document.getElementById("lifeSong");
+  let songs = [];
+  let current = 0;
+  let shuffle = false;
+  let url = null;
+
+  function playSong(index) {
+    if (!songs.length) return;
+    current = (index + songs.length) % songs.length;
+
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(songs[current]);
+    audio.src = url;
+    title.textContent = songs[current].name;
+    audio.play().catch(() => {});
+  }
+
+  files.onchange = () => {
+    songs = Array.from(files.files);
+    queue.replaceChildren();
+
+    songs.forEach((song, index) => {
+      const button = document.createElement("button");
+      button.textContent = "🎵 " + song.name;
+      button.onclick = () => playSong(index);
+      queue.appendChild(button);
+    });
+
+    if (songs.length) playSong(0);
+  };
+
+  function nextSong() {
+    if (!songs.length) return;
+    const offset = shuffle && songs.length > 1
+      ? 1 + Math.floor(Math.random() * (songs.length - 1))
+      : 1;
+    playSong(current + offset);
+  }
+
+  document.getElementById("lifeNext").onclick = nextSong;
+
+  document.getElementById("lifePrev").onclick = () => {
+    playSong(current - 1);
+  };
+
+  document.getElementById("lifeShuffle").onclick = (e) => {
+    shuffle = !shuffle;
+    e.currentTarget.classList.toggle("active", shuffle);
+  };
+
+  document.getElementById("lifeRepeat").onclick = (e) => {
+    audio.loop = !audio.loop;
+    e.currentTarget.classList.toggle("active", audio.loop);
+  };
+
+  audio.onended = nextSong;
+})();
+</script>
+
 </body>
 </html>
