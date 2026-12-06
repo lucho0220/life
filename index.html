@@ -546,9 +546,281 @@ render();
   document.getElementById("lifeRepeat").onclick = (e) => {
     audio.loop = !audio.loop;
     e.currentTarget.classList.toggle("active", audio.loop);
+
+
+
+    
   };
 
   audio.onended = nextSong;
+})();
+</script>
+
+  
+<section id="lifeLibrary">
+  <h2>🎵 Mis playlists</h2>
+  <input id="lpName" placeholder="Nombre de la playlist">
+  <button id="lpCreate">+ Crear playlist</button>
+
+  <select id="lpSelect"></select>
+  <button id="lpDelete">Eliminar playlist</button>
+
+  <p>Agregar canciones a la playlist</p>
+  <input id="lpFiles" type="file"
+    accept="audio/*" multiple>
+
+  <div id="lpSongs"></div>
+
+  <h2>🕒 Historial de reproducción</h2>
+  <div id="lpHistory"></div>
+  <button id="lpClear">Borrar historial</button>
+  <p id="lpStatus"></p>
+</section>
+
+<style>
+#lifeLibrary {
+  background: #15151f;
+  color: white;
+  padding: 22px;
+  margin: 20px 12px 100px;
+  border-radius: 24px;
+  border: 1px solid #333;
+}
+#lifeLibrary input,
+#lifeLibrary select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  background: #292936;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 12px;
+}
+#lifeLibrary button {
+  background: #783cff;
+  color: white;
+  padding: 12px;
+  margin: 5px 2px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#lpSongs div, #lpHistory div {
+  background: #292936;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 12px;
+}
+#lpStatus {
+  color: #bbb;
+  font-size: 14px;
+}
+</style>
+
+<script>
+(() => {
+  const el = id => document.getElementById(id);
+  const audio = el("lifeAudio");
+  const title = el("lifeSong");
+  let lists = [];
+  let history = [];
+  let db;
+  let url;
+
+  try {
+    history = JSON.parse(
+      localStorage.getItem("lifeHistory") || "[]"
+    );
+  } catch {}
+
+  const request = indexedDB.open("LifeLibrary", 1);
+
+  request.onupgradeneeded = () => {
+    request.result.createObjectStore(
+      "playlists", { keyPath: "id" }
+    );
+  };
+
+  request.onsuccess = () => {
+    db = request.result;
+    const read = db.transaction("playlists")
+      .objectStore("playlists").getAll();
+
+    read.onsuccess = () => {
+      lists = read.result;
+      render();
+    };
+  };
+
+  request.onerror = () => {
+    el("lpStatus").textContent =
+      "No se pudo abrir el almacenamiento.";
+  };
+
+  function selected() {
+    return lists.find(p => p.id === el("lpSelect").value);
+  }
+
+  function save(playlist) {
+    if (!db) return;
+    const tx = db.transaction("playlists", "readwrite");
+    tx.objectStore("playlists").put(playlist);
+
+    tx.oncomplete = () => {
+      el("lpStatus").textContent = "Cambios guardados.";
+    };
+
+    tx.onerror = () => {
+      el("lpStatus").textContent =
+        "No se pudieron guardar los cambios.";
+    };
+  }
+
+  function render() {
+    const previous = el("lpSelect").value;
+    el("lpSelect").replaceChildren();
+
+    lists.forEach(p => {
+      const option = document.createElement("option");
+      option.value = p.id;
+      option.textContent = p.name;
+      el("lpSelect").appendChild(option);
+    });
+
+    if (lists.some(p => p.id === previous)) {
+      el("lpSelect").value = previous;
+    }
+
+    renderSongs();
+  }
+
+  function renderSongs() {
+    const container = el("lpSongs");
+    container.replaceChildren();
+    const playlist = selected();
+    if (!playlist) return;
+
+    playlist.songs.forEach((song, index) => {
+      const row = document.createElement("div");
+      const play = document.createElement("button");
+      const remove = document.createElement("button");
+
+      play.textContent = "▶ " + song.name;
+      remove.textContent = "Eliminar";
+
+      play.onclick = () => {
+        audio.pause();
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(song.file);
+        audio.src = url;
+        title.textContent = song.name;
+        audio.play().catch(() => {
+          el("lpStatus").textContent =
+            "Pulsa Play en el reproductor.";
+        });
+      };
+
+      remove.onclick = () => {
+        playlist.songs.splice(index, 1);
+        save(playlist);
+        renderSongs();
+      };
+
+      row.append(play, remove);
+      container.appendChild(row);
+    });
+  }
+
+  el("lpCreate").onclick = () => {
+    if (!db) return;
+    const name = el("lpName").value.trim();
+    if (!name) return alert("Escribe un nombre.");
+
+    const playlist = {
+      id: crypto.randomUUID(),
+      name: name,
+      songs: []
+    };
+
+    lists.push(playlist);
+    save(playlist);
+    render();
+    el("lpSelect").value = playlist.id;
+    renderSongs();
+    el("lpName").value = "";
+  };
+
+  el("lpSelect").onchange = renderSongs;
+
+  el("lpFiles").onchange = () => {
+    const playlist = selected();
+
+    if (!playlist) {
+      el("lpFiles").value = "";
+      return alert("Primero crea una playlist.");
+    }
+
+    Array.from(el("lpFiles").files).forEach(file => {
+      playlist.songs.push({
+        name: file.name,
+        file: file
+      });
+    });
+
+    save(playlist);
+    renderSongs();
+    el("lpFiles").value = "";
+  };
+
+  el("lpDelete").onclick = () => {
+    const playlist = selected();
+    if (!playlist || !db) return;
+    if (!confirm("¿Eliminar esta playlist?")) return;
+
+    const tx = db.transaction("playlists", "readwrite");
+    tx.objectStore("playlists").delete(playlist.id);
+
+    tx.oncomplete = () => {
+      lists = lists.filter(p => p.id !== playlist.id);
+      render();
+    };
+  };
+
+  function renderHistory() {
+    el("lpHistory").replaceChildren();
+
+    history.forEach(item => {
+      const row = document.createElement("div");
+      row.textContent = "🎧 " + item.name +
+        " — " + item.date;
+      el("lpHistory").appendChild(row);
+    });
+  }
+
+  audio.addEventListener("play", () => {
+    if (!audio.src) return;
+    history.unshift({
+      name: title.textContent,
+      date: new Date().toLocaleString()
+    });
+
+    history = history.slice(0, 50);
+    try {
+      localStorage.setItem(
+        "lifeHistory", JSON.stringify(history)
+      );
+    } catch {}
+    renderHistory();
+  });
+
+  el("lpClear").onclick = () => {
+    history = [];
+    localStorage.removeItem("lifeHistory");
+    renderHistory();
+  };
+
+  renderHistory();
 })();
 </script>
 
